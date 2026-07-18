@@ -1,0 +1,12 @@
+{
+  "actions": {
+    "files": "Archivos",
+    "share": "Compartir"
+  },
+  "shareMenu": {
+    "title": "Compartir esta leccion",
+    "facebook": "Facebook",
+    "whatsapp": "WhatsApp",
+    "twitter": "Twitter"
+  }
+}

@@ -1,0 +1,38 @@
+[
+  {
+    "id": "1",
+    "title": "Greetings and introductions in Quechua",
+    "description": "Learn how to greet and introduce yourself in everyday Quechua conversations.",
+    "video_url": "https://www.youtube.com/watch?v=jnDR6eoNXY0"
+  },
+  {
+    "id": "2",
+    "title": "Quechua suffixes: building meaning",
+    "description": "A guided tour of the most common suffixes and how they change meaning.",
+    "video_url": "https://www.youtube.com/watch?v=kWOh2-bD6S0"
+  },
+  {
+    "id": "3",
+    "title": "Listening practice: market dialogue",
+    "description": "Follow a natural conversation in a traditional market and pick key phrases.",
+    "video_url": "https://www.youtube.com/watch?v=2nNUnkVnoTI&list=RD2nNUnkVnoTI&start_radio=1"
+  },
+    {
+    "id": "4",
+    "title": "Saludos y presentaciones en quechua",
+    "description": "Aprende a saludar y presentarte en conversaciones quechuas del dia a dia.",
+    "video_url": "https://www.youtube.com/watch?v=jnDR6eoNXY0"
+  },
+  {
+    "id": "5",
+    "title": "Sufijos quechuas: construyendo significado",
+    "description": "Un recorrido por los sufijos mas frecuentes y como cambian el sentido de las frases.",
+    "video_url": "https://www.youtube.com/watch?v=kWOh2-bD6S0"
+  },
+  {
+    "id": "6",
+    "title": "Practica de escucha: dialogo en el mercado",
+    "description": "Sigue una conversacion natural en un mercado tradicional y capta frases clave.",
+    "video_url": "https://www.youtube.com/watch?v=2nNUnkVnoTI&list=RD2nNUnkVnoTI&start_radio=1"
+  }
+]

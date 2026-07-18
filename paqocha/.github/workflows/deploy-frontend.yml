@@ -1,0 +1,52 @@
+name: Deploy Frontend to Azure
+
+on:
+  push:
+    branches: [ main ]
+    paths: [ 'app/frontend/**', '.github/workflows/deploy-frontend.yml' ] # Solo se activa si cambia el frontend
+
+jobs:
+  build-and-deploy:   # conjuntoo de pasos, vos podes darle otro nombre
+    runs-on: ubuntu-latest  # define la computadora virtual donde se ejecutara
+
+    permissions:    # to create a secret (secrets.GITHUB_TOKEN) with permissions to push to GHCR so we dont neet to create ir by ourselves
+        packages: write
+        contents: read
+
+    steps:                  # cada - name es un paso 
+      - name: Checkout code
+        uses: actions/checkout@v3
+
+      - name: Log in GHCR
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push image to GHCR
+        run: |
+          # 1. Convertimos a minusculas y lo guardamos en GITHUB_ENV para poder usarlo despues
+          REPO_OWNER=$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')
+          echo "REPO_OWNER=$REPO_OWNER" >> $GITHUB_ENV
+
+          # 2. Usamos el nombre ya en minusculas (conceptualart)
+          IMAGE_NAME=ghcr.io/$REPO_OWNER/paqocha-integration
+
+
+          docker build --platform linux/amd64 -t $IMAGE_NAME:${{ github.sha }} \
+           ./app/frontend
+          docker push $IMAGE_NAME:${{ github.sha }}
+
+      - name: Log in to Azure
+        uses: azure/login@v1
+        with:
+          creds: ${{ secrets.AZURE_CREDENTIALS }}
+
+
+      - name: Deploy to Azure Container Apps
+        uses: azure/container-apps-deploy-action@v1
+        with:
+          imageToDeploy: ghcr.io/${{ env.REPO_OWNER }}/paqocha-integration:${{ github.sha }}
+          resourceGroup: pacocha-az
+          containerAppName: paqocha-integration 

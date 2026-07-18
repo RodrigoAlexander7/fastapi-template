@@ -1,0 +1,12 @@
+{
+  "actions": {
+    "files": "Armaykuna",
+    "share": "Raki"
+  },
+  "shareMenu": {
+    "title": "Kay yachayta raki",
+    "facebook": "Facebook",
+    "whatsapp": "WhatsApp",
+    "twitter": "Twitter"
+  }
+}
