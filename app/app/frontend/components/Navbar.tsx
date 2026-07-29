@@ -17,7 +17,7 @@ export default function Navbar() {
   }, []);
 
   const navLinks = [
-    { label: 'Learn Watching', href: '/learn-watching/en' },
+    { label: 'Learn Watching', href: '#' },
     { label: 'Translator', href: '#' },
     { label: 'Assistant', href: '#' },
   ];

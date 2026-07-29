@@ -1,0 +1,20 @@
+services:
+  backend:
+    build:
+      context: ./app/backend
+      dockerfile: Dockerfile.dev
+    volumes:
+      - ./app/backend/src:/app/src
+      - ./app/backend/alembic.ini:/app/alembic.ini
+      - ./app/backend/migrations:/app/migrations
+
+  frontend:
+    build:
+      context: ./app/frontend
+      dockerfile: Dockerfile.dev
+      args:
+        NEXT_PUBLIC_API_URL: http://localhost:8000
+    volumes:
+      - ./app/frontend:/app
+      - /app/node_modules
+      - /app/.next
