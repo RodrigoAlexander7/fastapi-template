@@ -1,7 +1,7 @@
 from uuid import UUID
 
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from auth.domain.entities.user import User
 from auth.domain.value_objects.email import Email
@@ -12,18 +12,18 @@ from auth.infrastructure.persistence.models import ExternalIdentityModel, UserMo
 class SQLAlchemyUserRepository:
     """SQLAlchemy 2.0 implementation of the application UserRepository port."""
 
-    def __init__(self, session: Session):
+    def __init__(self, session: AsyncSession):
         self._session = session
 
-    def get_by_id(self, user_id: UUID) -> User | None:
-        model = self._session.get(UserModel, user_id)
+    async def get_by_id(self, user_id: UUID) -> User | None:
+        model = await self._session.get(UserModel, user_id)
         return _to_domain(model) if model else None
 
-    def get_by_email(self, email: Email) -> User | None:
-        model = self._session.scalar(select(UserModel).where(UserModel.email == email.value))
+    async def get_by_email(self, email: Email) -> User | None:
+        model = await self._session.scalar(select(UserModel).where(UserModel.email == email.value))
         return _to_domain(model) if model else None
 
-    def get_by_external_identity(self, identity: ExternalIdentity) -> User | None:
+    async def get_by_external_identity(self, identity: ExternalIdentity) -> User | None:
         statement = (
             select(UserModel)
             .join(ExternalIdentityModel, ExternalIdentityModel.user_id == UserModel.id)
@@ -32,11 +32,11 @@ class SQLAlchemyUserRepository:
                 ExternalIdentityModel.subject == identity.subject,
             )
         )
-        model = self._session.scalar(statement)
+        model = await self._session.scalar(statement)
         return _to_domain(model) if model else None
 
-    def save(self, user: User) -> None:
-        model = self._session.get(UserModel, user.user_id)
+    async def save(self, user: User) -> None:
+        model = await self._session.get(UserModel, user.user_id)
         if model is None:
             self._session.add(_to_model(user))
         else:
@@ -45,16 +45,17 @@ class SQLAlchemyUserRepository:
             model.name = user.name
             model.last_name = user.last_name
             model.updated_at = user.updated_at
-        self._session.flush()
+        await self._session.flush()
 
-    def link_external_identity(self, *, user_id: UUID, identity: ExternalIdentity) -> None:
+    async def link_external_identity(self, *, user_id: UUID, identity: ExternalIdentity) -> None:
         self._session.add(
             ExternalIdentityModel(user_id=user_id, provider=identity.provider, subject=identity.subject)
         )
-        self._session.flush()
+        await self._session.flush()
 
-    def list_all(self) -> list[User]:
-        models = self._session.scalars(select(UserModel).order_by(UserModel.created_at)).all()
+    async def list_all(self) -> list[User]:
+        result = await self._session.scalars(select(UserModel).order_by(UserModel.created_at))
+        models = result.all()
         return [_to_domain(model) for model in models]
 
 

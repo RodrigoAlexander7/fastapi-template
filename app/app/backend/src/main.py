@@ -19,11 +19,11 @@ def create_app(settings: Settings) -> FastAPI:
     app.include_router(create_auth_router(settings, session_factory))
 
     @app.get("/")
-    def read_root():
+    async def read_root():
         return {"message": "Paqocha API"}
 
     @app.get("/health")
-    def health() -> dict[str, str]:
+    async def health() -> dict[str, str]:
         return {"status": "ok"}
 
     return app

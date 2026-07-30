@@ -1,6 +1,6 @@
-from sqlalchemy import MetaData, create_engine
-from sqlalchemy.engine import Engine
-from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
+from sqlalchemy import MetaData
+from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker, create_async_engine
+from sqlalchemy.orm import DeclarativeBase
 
 
 class Base(DeclarativeBase):
@@ -15,6 +15,10 @@ class Base(DeclarativeBase):
     )
 
 
-def create_engine_and_session_factory(database_url: str) -> tuple[Engine, sessionmaker[Session]]:
-    engine = create_engine(database_url, pool_pre_ping=True)
-    return engine, sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
+def create_engine_and_session_factory(
+    database_url: str,
+) -> tuple[AsyncEngine, async_sessionmaker[AsyncSession]]:
+    if database_url.startswith("sqlite://"):
+        database_url = database_url.replace("sqlite://", "sqlite+aiosqlite://", 1)
+    engine = create_async_engine(database_url, pool_pre_ping=True)
+    return engine, async_sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)

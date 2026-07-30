@@ -30,13 +30,13 @@ class RegisterUserUseCase:
         self._repository = repository
         self._clock = clock or (lambda: datetime.now(timezone.utc))
 
-    def execute(self, data: RegisterUserInput) -> UserOutput:
+    async def execute(self, data: RegisterUserInput) -> UserOutput:
         email = Email(data.email)
-        if self._repository.get_by_email(email) is not None:
+        if await self._repository.get_by_email(email) is not None:
             raise UserAlreadyExistsError("A user with this email already exists.")
 
         user = User.create(email=email, name=data.name, last_name=data.last_name, now=self._clock())
-        self._repository.save(user)
+        await self._repository.save(user)
         return _to_output(user, is_new=True)
 
 
@@ -53,18 +53,18 @@ class SignInWithOAuthUseCase:
         self._superadmin_email = Email(superadmin_email)
         self._clock = clock or (lambda: datetime.now(timezone.utc))
 
-    def execute(self, data: SignInWithOAuthInput) -> AuthenticatedUserOutput:
+    async def execute(self, data: SignInWithOAuthInput) -> AuthenticatedUserOutput:
         claims = data.identity
         if not claims.email_verified:
             raise UnverifiedOAuthEmailError("OAuth provider did not verify the email address.")
 
         identity = ExternalIdentity(provider=claims.provider, subject=claims.subject)
-        existing_user = self._repository.get_by_external_identity(identity)
+        existing_user = await self._repository.get_by_external_identity(identity)
         if existing_user is not None:
             return _to_authenticated_output(existing_user, is_new=False, token_issuer=self._token_issuer)
 
         email = Email(claims.email)
-        if self._repository.get_by_email(email) is not None:
+        if await self._repository.get_by_email(email) is not None:
             raise EmailAlreadyLinkedError("This email belongs to an existing account.")
 
         role = Role.SUPERADMIN if email == self._superadmin_email else Role.USER
@@ -75,8 +75,8 @@ class SignInWithOAuthUseCase:
             last_name=claims.last_name,
             now=self._clock(),
         )
-        self._repository.save(user)
-        self._repository.link_external_identity(user_id=user.user_id, identity=identity)
+        await self._repository.save(user)
+        await self._repository.link_external_identity(user_id=user.user_id, identity=identity)
         return _to_authenticated_output(user, is_new=True, token_issuer=self._token_issuer)
 
 
@@ -87,8 +87,8 @@ class ChangeUserRoleUseCase:
         self._repository = repository
         self._clock = clock or (lambda: datetime.now(timezone.utc))
 
-    def execute(self, data: ChangeUserRoleInput) -> UserOutput:
-        actor = self._repository.get_by_id(data.actor_user_id)
+    async def execute(self, data: ChangeUserRoleInput) -> UserOutput:
+        actor = await self._repository.get_by_id(data.actor_user_id)
         if actor is None:
             raise UserNotFoundError("The acting user does not exist.")
         if actor.role is not Role.SUPERADMIN:
@@ -96,11 +96,11 @@ class ChangeUserRoleUseCase:
         if data.role is Role.SUPERADMIN:
             raise SuperAdminRoleAssignmentError("The superadmin role is reserved for bootstrap.")
 
-        target = self._repository.get_by_id(data.target_user_id)
+        target = await self._repository.get_by_id(data.target_user_id)
         if target is None:
             raise UserNotFoundError("The target user does not exist.")
         target.change_role(role=data.role, now=self._clock())
-        self._repository.save(target)
+        await self._repository.save(target)
         return _to_output(target, is_new=False)
 
 
@@ -110,13 +110,13 @@ class ListUsersUseCase:
     def __init__(self, repository: UserRepository):
         self._repository = repository
 
-    def execute(self, actor_user_id: UUID) -> list[UserOutput]:
-        actor = self._repository.get_by_id(actor_user_id)
+    async def execute(self, actor_user_id: UUID) -> list[UserOutput]:
+        actor = await self._repository.get_by_id(actor_user_id)
         if actor is None:
             raise UserNotFoundError("The acting user does not exist.")
         if actor.role is Role.USER:
             raise UnauthorizedUserListError("Only staff can list users.")
-        return [_to_output(user, is_new=False) for user in self._repository.list_all()]
+        return [_to_output(user, is_new=False) for user in await self._repository.list_all()]
 
 
 def _to_output(user: User, *, is_new: bool) -> UserOutput:

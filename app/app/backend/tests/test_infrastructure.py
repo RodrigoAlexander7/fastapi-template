@@ -15,23 +15,25 @@ from auth.infrastructure.security.jwt_tokens import (
 )
 
 
-def test_sqlalchemy_repository_persists_users_and_external_identities() -> None:
+@pytest.mark.asyncio
+async def test_sqlalchemy_repository_persists_users_and_external_identities() -> None:
     engine, session_factory = create_engine_and_session_factory("sqlite://")
-    Base.metadata.create_all(engine)
+    async with engine.begin() as connection:
+        await connection.run_sync(Base.metadata.create_all)
     now = datetime(2026, 7, 12, tzinfo=timezone.utc)
     user = User.create(email=Email("person@example.com"), name="Ana", now=now)
     identity = ExternalIdentity("google", "google-subject")
 
-    with session_factory() as session:
+    async with session_factory() as session:
         repository = SQLAlchemyUserRepository(session)
-        repository.save(user)
-        repository.link_external_identity(user_id=user.user_id, identity=identity)
-        session.commit()
+        await repository.save(user)
+        await repository.link_external_identity(user_id=user.user_id, identity=identity)
+        await session.commit()
 
-    with session_factory() as session:
+    async with session_factory() as session:
         repository = SQLAlchemyUserRepository(session)
-        found_by_email = repository.get_by_email(Email("person@example.com"))
-        found_by_identity = repository.get_by_external_identity(identity)
+        found_by_email = await repository.get_by_email(Email("person@example.com"))
+        found_by_identity = await repository.get_by_external_identity(identity)
 
         assert found_by_email is not None
         assert found_by_email.user_id == user.user_id

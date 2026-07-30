@@ -1,8 +1,8 @@
-from collections.abc import Generator
+from collections.abc import AsyncGenerator
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from fastapi.responses import RedirectResponse
-from sqlalchemy.orm import Session, sessionmaker
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from auth.application.dtos import SignInWithOAuthInput, UserOutput
 from auth.application.exceptions import AuthApplicationError, UnauthorizedUserListError
@@ -21,7 +21,7 @@ from config import Settings
 SESSION_COOKIE = "paqocha_session"
 
 
-def create_auth_router(settings: Settings, session_factory: sessionmaker[Session]) -> APIRouter:
+def create_auth_router(settings: Settings, session_factory: async_sessionmaker[AsyncSession]) -> APIRouter:
     router = APIRouter(tags=["auth"])
     google_sso = GoogleSSOClient(
         client_id=settings.google_client_id,
@@ -35,17 +35,17 @@ def create_auth_router(settings: Settings, session_factory: sessionmaker[Session
     )
     token_verifier = PyJWTAccessTokenVerifier(secret_key=settings.jwt_secret_key)
 
-    def get_session() -> Generator[Session, None, None]:
-        with session_factory() as session:
+    async def get_session() -> AsyncGenerator[AsyncSession, None]:
+        async with session_factory() as session:
             try:
                 yield session
-                session.commit()
+                await session.commit()
             except Exception:
-                session.rollback()
+                await session.rollback()
                 raise
 
-    def get_current_user(
-        request: Request, session: Session = Depends(get_session)
+    async def get_current_user(
+        request: Request, session: AsyncSession = Depends(get_session)
     ) -> User:
         token = request.cookies.get(SESSION_COOKIE)
         if token is None:
@@ -54,7 +54,7 @@ def create_auth_router(settings: Settings, session_factory: sessionmaker[Session
             user_id = token_verifier.subject(token)
         except InvalidAccessTokenError as error:
             raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=str(error)) from error
-        user = SQLAlchemyUserRepository(session).get_by_id(user_id)
+        user = await SQLAlchemyUserRepository(session).get_by_id(user_id)
         if user is None:
             raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Session user no longer exists.")
         return user
@@ -64,13 +64,13 @@ def create_auth_router(settings: Settings, session_factory: sessionmaker[Session
         return await google_sso.login_redirect()
 
     @router.get("/auth/google/callback")
-    async def google_callback(request: Request, session: Session = Depends(get_session)) -> RedirectResponse:
+    async def google_callback(request: Request, session: AsyncSession = Depends(get_session)) -> RedirectResponse:
         try:
             identity = await google_sso.verified_identity(request)
         except ValueError as error:
             raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=str(error)) from error
         try:
-            result = SignInWithOAuthUseCase(
+            result = await SignInWithOAuthUseCase(
                 repository=SQLAlchemyUserRepository(session),
                 token_issuer=token_issuer,
                 superadmin_email=settings.superadmin_email,
@@ -93,21 +93,21 @@ def create_auth_router(settings: Settings, session_factory: sessionmaker[Session
         return response
 
     @router.get("/auth/me")
-    def current_user(user: User = Depends(get_current_user)) -> dict:
+    async def current_user(user: User = Depends(get_current_user)) -> dict:
         return _serialize_user(user)
 
     @router.post("/auth/logout", status_code=status.HTTP_204_NO_CONTENT)
-    def logout() -> Response:
+    async def logout() -> Response:
         response = Response(status_code=status.HTTP_204_NO_CONTENT)
         response.delete_cookie(SESSION_COOKIE, path="/", domain=settings.cookie_domain)
         return response
 
     @router.get("/users")
-    def list_users(
-        user: User = Depends(get_current_user), session: Session = Depends(get_session)
+    async def list_users(
+        user: User = Depends(get_current_user), session: AsyncSession = Depends(get_session)
     ) -> list[dict]:
         try:
-            users = ListUsersUseCase(SQLAlchemyUserRepository(session)).execute(user.user_id)
+            users = await ListUsersUseCase(SQLAlchemyUserRepository(session)).execute(user.user_id)
         except UnauthorizedUserListError as error:
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(error)) from error
         return [_serialize_user_output(item) for item in users]
