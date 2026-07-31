@@ -1,11 +1,11 @@
 {
     "schema_version": 1,
-    "commit": "51ec2b694bbdd82e92534f12be0db3e9eb3cbaf2",
-    "indexed_at": "2026-07-30T18:05:22Z",
+    "commit": "31a50c047cfd82b50756e8f3baf568dca9a19e3d",
+    "indexed_at": "2026-07-31T14:14:11Z",
     "project": "home-totora-Documents-PROFESIONAL-fastapi-template",
-    "nodes": 547,
-    "edges": 1426,
-    "original_size": 3473408,
-    "compressed_size": 389358,
+    "nodes": 483,
+    "edges": 1404,
+    "original_size": 3407872,
+    "compressed_size": 380531,
     "compression_level": 3
 }

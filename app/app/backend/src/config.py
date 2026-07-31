@@ -23,6 +23,9 @@ class Settings:
     frontend_url: str
     cookie_secure: bool
     cookie_domain: str | None
+    persistence_type: str
+    mongo_url: str
+    mongo_db_name: str
 
     @classmethod
     def from_environment(cls, environment: Mapping[str, str] | None = None) -> "Settings":
@@ -49,6 +52,18 @@ class Settings:
             raise ConfigurationError("JWT_EXPIRATION_MINUTES must be positive.")
         cookie_secure = _read_bool(environment.get("COOKIE_SECURE", "false"), "COOKIE_SECURE")
         cookie_domain = environment.get("COOKIE_DOMAIN", "").strip() or None
+
+        persistence_type = environment.get("PERSISTENCE_TYPE", "sql").strip().lower()
+        if persistence_type not in {"sql", "atlas"}:
+            raise ConfigurationError("PERSISTENCE_TYPE must be either 'sql' or 'atlas'.")
+
+        mongo_url = environment.get("MONGO_URL", "").strip()
+        mongo_db_name = environment.get("MONGO_DB_NAME", "paqocha").strip() or "paqocha"
+
+        if persistence_type == "atlas" and not mongo_url:
+            raise ConfigurationError("MONGO_URL is required when PERSISTENCE_TYPE is 'atlas'.")
+
+
         return cls(
             superadmin_email=values["SUPERADMIN_EMAIL"],
             database_url=values["DATABASE_URL"],
@@ -60,6 +75,9 @@ class Settings:
             frontend_url=environment.get("FRONTEND_URL", "http://localhost:3000").rstrip("/"),
             cookie_secure=cookie_secure,
             cookie_domain=cookie_domain,
+            persistence_type=persistence_type,
+            mongo_url=mongo_url,
+            mongo_db_name=mongo_db_name,
         )
 
 
