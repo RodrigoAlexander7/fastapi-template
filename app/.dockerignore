@@ -1,0 +1,13 @@
+.git
+.github
+.codebase-memory
+
+app/backend/.env
+app/backend/.venv
+app/backend/.pytest_cache
+app/backend/__pycache__
+app/backend/**/*.pyc
+
+app/frontend/node_modules
+app/frontend/.next
+app/frontend/out

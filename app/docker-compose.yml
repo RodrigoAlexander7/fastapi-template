@@ -17,7 +17,8 @@ services:
 
   migrations:
     build:
-      context: ./app/backend
+      context: .
+      dockerfile: docker/backend/Dockerfile
     command: alembic upgrade head
     environment:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-paqocha}:${POSTGRES_PASSWORD:-paqocha}@db:5432/${POSTGRES_DB:-paqocha}
@@ -27,10 +28,12 @@ services:
 
   backend:
     build:
-      context: ./app/backend
+      context: .
+      dockerfile: docker/backend/Dockerfile
     env_file:
       - ./app/backend/.env
     environment:
+      PERSISTENCE_TYPE: sql
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-paqocha}:${POSTGRES_PASSWORD:-paqocha}@db:5432/${POSTGRES_DB:-paqocha}
       FRONTEND_URL: http://localhost:3000
       COOKIE_SECURE: "false"
@@ -47,7 +50,8 @@ services:
 
   frontend:
     build:
-      context: ./app/frontend
+      context: .
+      dockerfile: docker/frontend/Dockerfile
       args:
         NEXT_PUBLIC_API_URL: http://localhost:8000
     environment:

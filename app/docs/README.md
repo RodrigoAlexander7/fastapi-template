@@ -4,7 +4,11 @@
 
 - `app/backend`: FastAPI with Clean Architecture. `domain` has business rules, `application` has use cases and ports, and `infrastructure` contains SQLAlchemy, Google OAuth, JWT, and HTTP adapters.
 - `app/frontend`: Next.js App Router frontend.
-- Root `docker-compose.yml`: runs the complete local stack. `app/backend/docker-compose.yml` runs only database, migrations, and backend.
+- `docker-compose.yml`: PostgreSQL production-like stack.
+- `docker-compose.dev.yml`: PostgreSQL development stack with hot reload and bind mounts.
+- `docker-compose.mongo.yml`: MongoDB production-like stack.
+- `docker-compose.mongo.dev.yml`: MongoDB development stack with hot reload and bind mounts.
+- `docker/`: service Dockerfiles, separated by backend/frontend and development/production mode.
 
 ## Authentication contract
 
@@ -19,9 +23,9 @@ The frontend never reads the JWT. Server Components forward the incoming cookie 
 ## Local commands
 
 ```bash
+cd app
 cp app/backend/.env.example app/backend/.env
-cp app/frontend/.env.example app/frontend/.env.local
-docker compose up --build
+make dev-up
 ```
 
 Open `http://localhost:3000`. Register `http://localhost:8000/auth/google/callback` in Google OAuth during local development.
@@ -33,7 +37,15 @@ make help
 make up
 make down
 make test
+make prod-up
+make mongo-dev-up
+make config-check
 ```
+
+Production images can be built with `make build-prod`. The development stack is
+the default for `make up`; production must be selected explicitly with
+`make prod-up`. MongoDB is an alternative persistence stack and is selected with
+the `mongo-*` targets.
 
 ## Security decisions
 
